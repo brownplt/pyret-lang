@@ -1374,7 +1374,10 @@
         throwMessage("Unknown color name '" + String(name) + "'");
       });
       
-      values["empty-image"] = runtime.makeOpaque(image.makeSceneImage(0, 0, [], true, colorDb.get("transparent")));
+      // makeImage, not a bare makeOpaque: the runtime's equality calls the left
+      // operand's equals, so without image.imageEquals `empty-image is circle(...)`
+      // threw "curLeft.equals is not a function" instead of failing the test.
+      values["empty-image"] = makeImage(image.makeSceneImage(0, 0, [], true, colorDb.get("transparent")));
 
       return values;
     }
