@@ -6596,6 +6596,8 @@ function (Namespace, jsnumslib, codePoint, util, exnStackParser, loader, seedran
         thisRuntime[nameMap[longName]] = thisRuntime[longName];
     }
 
+    // V8 keeps an object this big in dictionary mode unless it is a prototype
+    Object.create(thisRuntime);
     return thisRuntime;
   }
 
