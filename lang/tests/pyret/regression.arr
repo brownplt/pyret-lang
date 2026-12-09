@@ -36,3 +36,4 @@ import file("./regression/table-reduce.arr") as _
 import file("./regression/table-row-row-length-mismatch.arr") as _
 import file("./regression/unguarded-checker-app-continuation.arr") as _
 import file("./regression/identical-fn-render.arr") as _
+import file("./regression/table-transform-pause.arr") as _
