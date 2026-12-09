@@ -905,6 +905,11 @@ export function desugarExpr(expr: A.Expr): A.Expr {
         val: desugarExpr(field(u, 'value'))
       }));
 
+      // Each update binds a fresh name for the row: rebinding new-row itself
+      // would read and declare the same name in a single statement
+      const updatedRows = updates.map(() => mkId(dummyLoc, 'new-row-row'));
+      const prevRows = [newRow, ...updatedRows];
+
       const binds: A.LetBind[] = [
         new A.SLetBind(dummyLoc, tbl.idB,
           checkTable(columnBinds.table.l, desugarExpr(columnBinds.table), (t) => t)),
@@ -934,11 +939,11 @@ export function desugarExpr(expr: A.Expr): A.Expr {
                       [newRow.idE, column.idx.idE], flatPrimApp)))
               ],
               A.sScopeLetBlock(dummyLoc,
-                updates.map((update) =>
-                  new A.SLetBind(dummyLoc, newRow.idB,
+                updates.map((update, i) =>
+                  new A.SLetBind(dummyLoc, updatedRows[i].idB,
                     new A.SPrimApp(dummyLoc, 'raw_array_set', [
-                      newRow.idE, update.idx.idE, update.val], flatPrimApp))),
-                newRow.idE)), undefined, undefined, true),
+                      prevRows[i].idE, update.idx.idE, update.val], flatPrimApp))),
+                prevRows[prevRows.length - 1].idE)), undefined, undefined, true),
           new A.SDot(dummyLoc, tbl.idE, '_rows-raw-array')])],
       flatPrimApp);
       return A.sScopeLetBlock(dummyLoc, binds, body);

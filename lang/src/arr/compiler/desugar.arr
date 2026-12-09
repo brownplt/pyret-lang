@@ -808,6 +808,11 @@ fun desugar-expr(expr :: A.Expr):
            idx:  mk-id(A.dummy-loc, u.name),
            val:  desugar-expr(u.value)} end)
 
+      # Each update binds a fresh name for the row: rebinding new-row itself
+      # would read and declare the same name in a single statement
+      updated-rows = updates.map(lam(_): mk-id(A.dummy-loc, "new-row-row") end)
+      prev-rows = link(new-row, updated-rows)
+
       A.s-let-expr(A.dummy-loc,
         link(A.s-let-bind(A.dummy-loc, tbl.id-b,
             check-table(column-binds.table.l, desugar-expr(column-binds.table), lam(t): t end)),
@@ -835,11 +840,12 @@ fun desugar-expr(expr :: A.Expr):
                             A.s-prim-app(A.dummy-loc, "raw_array_get",
                             [list: new-row.id-e, column.idx.id-e], flat-prim-app)) end)),
                     A.s-let-expr(A.dummy-loc,
-                      updates.map(lam(update):
-                          A.s-let-bind(A.dummy-loc, new-row.id-b,
+                      map3(lam(update, prev-row, updated-row):
+                          A.s-let-bind(A.dummy-loc, updated-row.id-b,
                             A.s-prim-app(A.dummy-loc, "raw_array_set", [list:
-                              new-row.id-e, update.idx.id-e, update.val], flat-prim-app)) end),
-                      new-row.id-e, true), true), none, none, true),
+                              prev-row.id-e, update.idx.id-e, update.val], flat-prim-app)) end,
+                        updates, prev-rows, updated-rows),
+                      prev-rows.last().id-e, true), true), none, none, true),
                 A.s-dot(A.dummy-loc, tbl.id-e, "_rows-raw-array")])],
           flat-prim-app), true)
     | s-table-select(l, columns, table) =>
