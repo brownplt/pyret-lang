@@ -688,110 +688,69 @@ export function compileFunBody(
   isFlat: boolean,
   isMethod: boolean
 ): J.JBlockT {
-  let argUsedInLambda = false;
-  const argNames = args.map((a) => a.id);
-  const pendingBodies: Array<{ body: N.AExpr; lam: boolean }> = [{ body, lam: false }];
-  function scanVal(v: N.AVal, lam: boolean): void {
-    if (lam && !argUsedInLambda && v.$name === 'a-id' && argNames.some((an) => an.key() === v.id.key())) {
-      argUsedInLambda = true;
-    }
+  // A name that a nested function uses and that is not free in this whole
+  // function is one of this function's arguments or locals.  The tail-call
+  // loop reuses those variables, so a closure over one of them would see
+  // the values of later iterations.
+  let closesOverLocal = false;
+  const funFreevars = N.freevarsEAcc(body, N.emptyDict<A.Name>());
+  for (const arg of args) {
+    funFreevars.delete(arg.id.key());
   }
-  function scanHead(h: N.AExprHead, lam: boolean): void {
+  const pendingBodies: N.AExpr[] = [body];
+  function scanHead(h: N.AExprHead): void {
     switch (h.$name) {
       case 'a-let':
       case 'a-arr-let':
       case 'a-var':
-        scanLettable(h.e, lam);
+        scanLettable(h.e);
         break;
       case 'a-seq':
-        scanLettable(h.e1, lam);
+        scanLettable(h.e1);
         break;
       case 'a-type-let':
         break;
     }
   }
-  function scanLettable(e: N.ALettable, lam: boolean): void {
+  function scanLettable(e: N.ALettable): void {
     switch (e.$name) {
-      case 'a-module':
-        scanVal(e.answer, lam);
-        scanVal(e.checks, lam);
-        break;
       case 'a-cases':
-        scanVal(e.val, lam);
         for (const b of e.branches) {
-          pendingBodies.push({ body: b.body, lam });
+          pendingBodies.push(b.body);
         }
-        pendingBodies.push({ body: e._else, lam });
+        pendingBodies.push(e._else);
         break;
       case 'a-if':
         for (const b of e.branches) {
           for (const h of b.heads) {
-            scanHead(h, lam);
+            scanHead(h);
           }
-          scanVal(b.test, lam);
-          pendingBodies.push({ body: b.body, lam });
+          pendingBodies.push(b.body);
         }
-        pendingBodies.push({ body: e.elseBody, lam });
-        break;
-      case 'a-assign':
-        scanVal(e.value, lam);
-        break;
-      case 'a-app':
-        scanVal(e._fun, lam);
-        for (const a of e.args) { scanVal(a, lam); }
-        break;
-      case 'a-method-app':
-        scanVal(e.obj, lam);
-        for (const a of e.args) { scanVal(a, lam); }
-        break;
-      case 'a-prim-app':
-        for (const a of e.args) { scanVal(a, lam); }
-        break;
-      case 'a-tuple':
-        for (const f of e.fields) { scanVal(f, lam); }
-        break;
-      case 'a-tuple-get':
-        scanVal(e.tup, lam);
-        break;
-      case 'a-obj':
-        for (const f of e.fields) { scanVal(f.value, lam); }
-        break;
-      case 'a-update':
-      case 'a-extend':
-        scanVal(e.supe, lam);
-        for (const f of e.fields) { scanVal(f.value, lam); }
-        break;
-      case 'a-dot':
-      case 'a-colon':
-      case 'a-get-bang':
-        scanVal(e.obj, lam);
+        pendingBodies.push(e.elseBody);
         break;
       case 'a-lam':
       case 'a-method':
-        pendingBodies.push({ body: e.body, lam: true });
-        break;
-      case 'a-val':
-        scanVal(e.v, lam);
-        break;
-      case 'a-data-expr':
-        for (const v of e.variants) {
-          for (const wm of v.withMembers) { scanVal(wm.value, lam); }
+        for (const k of N.freevarsLAcc(e, N.emptyDict<A.Name>()).keys()) {
+          if (!funFreevars.has(k)) {
+            closesOverLocal = true;
+            break;
+          }
         }
-        for (const s of e.shared) { scanVal(s.value, lam); }
         break;
       default:
-        // a-ref, a-id-var, a-id-var-modref, a-id-letrec: no a-id values
+        // no nested functions
         break;
     }
   }
-  while (pendingBodies.length > 0 && !argUsedInLambda) {
+  while (pendingBodies.length > 0 && !closesOverLocal) {
     const item = pendingBodies.pop()!;
-    for (const h of item.body.heads) {
-      scanHead(h, item.lam);
+    for (const h of item.heads) {
+      scanHead(h);
     }
-    scanLettable(item.body.e, item.lam);
+    scanLettable(item.e);
   }
-  if (argUsedInLambda) {
+  if (closesOverLocal) {
     compiler = ext(compiler, { allowTco: false });
   }
   const makeLabel = makeLabelSequence(0);

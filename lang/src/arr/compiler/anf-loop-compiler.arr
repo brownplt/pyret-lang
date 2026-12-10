@@ -571,33 +571,32 @@ var total-time = 0
 
 show-stack-trace = false
 fun compile-fun-body(l :: Loc, step :: A.Name, fun-name :: A.Name, compiler, args :: List<N.ABind>, opt-arity :: Option<Number>, body :: N.AExpr, should-report-error-frame :: Boolean, is-flat :: Boolean, is-method :: Boolean) -> J.JBlock block:
-  var in-lam = false
-  var arg-used-in-lambda = false
-  arg-names = args.map(_.id)
+  # A name that a nested function uses and that is not free in this whole
+  # function is one of this function's arguments or locals.  The tail-call
+  # loop reuses those variables, so a closure over one of them would see
+  # the values of later iterations.
+  var closes-over-local = false
+  fun-freevars = N.freevars-e-acc(body, N.empty-dict())
+  for each(arg from args):
+    fun-freevars.remove-now(arg.id.key())
+  end
   dummy-anf-lettable = N.a-obj(A.dummy-loc, empty)
+  fun check-nested-fun(nested :: N.ALettable) block:
+    when not(closes-over-local):
+      nested-freevars = N.freevars-l-acc(nested, N.empty-dict())
+      closes-over-local := nested-freevars.keys-list-now().any(lam(k): not(fun-freevars.has-key-now(k)) end)
+    end
+    dummy-anf-lettable
+  end
   body.visit(N.default-map-visitor.{
-    method a-lam(self, _, _, _, _, shadow body) block:
-      saved-in-lam = in-lam
-      in-lam := true
-      body.visit(self)
-      in-lam := saved-in-lam
-      dummy-anf-lettable
+    method a-lam(self, lam-l, name, lam-args, ret, lam-body):
+      check-nested-fun(N.a-lam(lam-l, name, lam-args, ret, lam-body))
     end,
-    method a-method(self, _, _, _, _, shadow body) block:
-      saved-in-lam = in-lam
-      in-lam := true
-      body.visit(self)
-      in-lam := saved-in-lam
-      dummy-anf-lettable
-    end,
-    method a-id(self, shadow l, id) block:
-      when in-lam and not(arg-used-in-lambda) and arg-names.member(id):
-        arg-used-in-lambda := true
-      end
-      N.a-id(l, id)
+    method a-method(self, lam-l, name, lam-args, ret, lam-body):
+      check-nested-fun(N.a-method(lam-l, name, lam-args, ret, lam-body))
     end
   })
-  shadow compiler = if arg-used-in-lambda:
+  shadow compiler = if closes-over-local:
     compiler.{allow-tco: false}
   else:
     compiler
