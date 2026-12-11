@@ -18,6 +18,15 @@ check "Image-url":
   image-url("https://bootstrapworld.org/images/icon.png") satisfies is-image
 end
 
+check "empty-image equality":
+  # empty-image was created without an equality function, so comparing it on
+  # the left side raised a JS TypeError ("curLeft.equals is not a function")
+  empty-image is empty-image
+  empty-image is-not circle(10, mode-solid, red)
+  circle(10, mode-solid, red) is-not empty-image
+  (empty-image == rectangle(5, 5, mode-solid, blue)) is false
+end
+
 check "Overlay equality":
   fun mk-image():
     overlay(circle(100, mode-solid, red), circle(50, mode-solid, red))
