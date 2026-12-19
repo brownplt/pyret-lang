@@ -785,6 +785,14 @@ set-tail-visitor = A.default-map-visitor.{
     A.s-array(l, values.map(_.visit(self.{is-tail: false})))
   end,
 
+  method s-tuple(self, l, fields):
+    A.s-tuple(l, fields.map(_.visit(self.{is-tail: false})))
+  end,
+
+  method s-tuple-get(self, l, tup, index, index-loc):
+    A.s-tuple-get(l, tup.visit(self.{is-tail: false}), index, index-loc)
+  end,
+
   method s-app-enriched(self, l, f, exps, app-info):
     A.s-app-enriched(
       l,
