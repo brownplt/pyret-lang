@@ -941,6 +941,14 @@ class SetTailVisitor extends PostScopeMapVisitor {
     return new A.SArray(node.l, node.values.map((v: A.Expr) => v.visit(this.noTail())));
   }
 
+  sTuple(node: A.STuple): A.Expr {
+    return new A.STuple(node.l, node.fields.map((f: A.Expr) => f.visit(this.noTail())));
+  }
+
+  sTupleGet(node: A.STupleGet): A.Expr {
+    return new A.STupleGet(node.l, node.tup.visit(this.noTail()), node.index, node.indexLoc);
+  }
+
   sAppEnriched(node: A.SAppEnriched): A.Expr {
     return new A.SAppEnriched(
       node.l,
