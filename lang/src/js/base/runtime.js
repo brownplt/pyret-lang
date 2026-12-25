@@ -4791,7 +4791,10 @@ function (Namespace, jsnumslib, codePoint, util, exnStackParser, loader, seedran
       }
       function foldFun($ar) {
         if (thisRuntime.isInitializedActivationRecord($ar)) {
-          if($ar.ans) {
+          if(!(isBoolean($ar.ans))) {
+            return thisRuntime.ffi.throwNonBooleanCondition(["raw-list-filter"], "Boolean", $ar.ans);
+          }
+          if(isPyretTrue($ar.ans)){
             currentAcc.push(currentFst);
           }
         }
@@ -4835,7 +4838,12 @@ function (Namespace, jsnumslib, codePoint, util, exnStackParser, loader, seedran
       }
       function filterFun($ar) {
         if (thisRuntime.isInitializedActivationRecord($ar)) {
-          if($ar.ans) { newArray.push(arr[currentIndex]); }
+          if(!(isBoolean($ar.ans))) {
+            return thisRuntime.ffi.throwNonBooleanCondition(["raw-array-filter"], "Boolean", $ar.ans);
+          }
+          if(isPyretTrue($ar.ans)){
+            newArray.push(arr[currentIndex]);
+          }
         }
         var res = filterHelp();
         if(isContinuation(res)) {
