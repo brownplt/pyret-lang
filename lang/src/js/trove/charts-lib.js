@@ -2356,7 +2356,7 @@
             { type: 'formula', as: 'left',
               expr: `datum.x + (isValid(datum.image) ? datum.imageOffsetX * ${imageScaleFactorX}: ${-pointSize / 2}) / ${prefix}rawDomainUnitInPx` },
             { type: 'formula', as: 'right',
-              expr: `datum.x + (isValid(datum.image) ? (datum.imageOffsetX * ${imageScaleFactorY} - datum.imageWidth) : ${pointSize}) / ${prefix}rawDomainUnitInPx` },
+              expr: `datum.x + (isValid(datum.image) ? (datum.imageOffsetX * ${imageScaleFactorX} - datum.imageWidth) : ${pointSize}) / ${prefix}rawDomainUnitInPx` },
             { type: 'formula', as: 'top',
               expr: `datum.y + (isValid(datum.image) ? datum.imageOffsetY * ${imageScaleFactorY} : ${-pointSize / 2}) / ${prefix}rawRangeUnitInPx` },
             { type: 'formula', as: 'bot',
