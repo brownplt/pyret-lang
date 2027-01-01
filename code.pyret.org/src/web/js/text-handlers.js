@@ -60,9 +60,18 @@
       container.delay(15000).fadeOut(3000);
     }
 
-    return runtime.makeJSModuleReturn({
-      autoCorrect: autoCorrect
+    function clearOnRun(cm) {
+      cm.getAllMarks().forEach(function(mark) {
+        // CodeMirror's fold addon sets __isFold and doesn't accept markText options.
+        if (!mark.pyretPreserveOnRun && !mark.__isFold) {
+          mark.clear();
+        }
+      });
+    }
 
+    return runtime.makeJSModuleReturn({
+      autoCorrect: autoCorrect,
+      clearOnRun: clearOnRun
     });
   }
 })
