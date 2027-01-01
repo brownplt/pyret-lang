@@ -236,6 +236,13 @@ check "tuple bindings":
   cwfs("lam(): rec {x;y} = 10\nx end") satisfies sc("Recursive bindings must be names")
 end
 
+check "ref fields in object literals":
+  cwfs("{ref x: 5}") satisfies sc("Object fields cannot be declared with")
+  cwfs("{ref x :: Number: 5}") satisfies sc("Object fields cannot be declared with")
+  cwfs("{x: 5, ref y: 6}") satisfies sc("Object fields cannot be declared with")
+  cok("data D: d(ref x) end") is empty
+end
+
 check "reactors":
   cwfs("reactor: todraw: 67 end") satisfies sc("must have a field named `init`")
   cwfs("reactor: init: 5, todraw: 67 end") satisfies sc("but found one named `todraw`")
