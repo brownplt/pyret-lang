@@ -693,6 +693,10 @@ well-formed-visitor = A.default-iter-visitor.{
     when reserved-names.has-key(name):
       reserved-name(l, name)
     end
+    wf-error([list:
+        [ED.para: ED.text("Object fields cannot be declared with "), ED.code(ED.text("ref")),
+          ED.text(". Only the fields of a "), ED.code(ED.text("data")), ED.text(" variant can.")]],
+      l)
     ann.visit(self) and value.visit(self)
   end,
   method s-method(self, l, name, params, args, ann, doc, body, _check-loc, _check, blocky) block:
